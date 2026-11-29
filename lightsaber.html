@@ -1067,7 +1067,8 @@ function inPoly(poly,x,y){
   }
   return ins;
 }
-function ping(){if(!run){run=true;t0=performance.now();requestAnimationFrame(tick)}}
+if(cvs)cvs.style.display='none';
+function ping(){if(!run){run=true;if(cvs)cvs.style.display='';t0=performance.now();requestAnimationFrame(tick)}}
 
 // --- cracks ---
 function walk(poly,x,y,ang,maxLen,step,jit){
@@ -1285,7 +1286,7 @@ function tick(){
     return true;
   });
   if(alive)requestAnimationFrame(tick);
-  else{run=false;g2.setTransform(1,0,0,1,0,0);g2.clearRect(0,0,cvs.width,cvs.height)}
+  else{run=false;g2.setTransform(1,0,0,1,0,0);g2.clearRect(0,0,cvs.width,cvs.height);cvs.style.display='none'}
 }
 window.addEventListener('resize',size);
 // ring centre follows the crystal (the app passes it in)
@@ -2265,7 +2266,7 @@ function frame(now){
   const raw=(now-last)/1000;
   if(raw>0&&raw<.25&&!document.hidden){   // if the glass shader is too heavy for this phone, quietly draw it at a lower resolution
     fEma=fEma*.95+raw*.05;
-    if(fEma>.034&&(window.__qual||1)>.5){if(++slowN>70){window.__qual=Math.max(.5,(window.__qual||1)*.8);slowN=0;fEma=.016;resize()}}else slowN=Math.max(0,slowN-1);
+    
   }
   const dt=Math.min(.05,Math.max(.001,raw));last=now;tN+=dt;
   const want=(on||igniting)?1:0;
@@ -2717,7 +2718,7 @@ requestAnimationFrame(frame);
 <script id="lkScript">
 (function(){   // Crispity saber lock: one white-hot contact point on the blade's rim that your phone's tilt slides around; it heats the rim, ripples inward on every hit in the lock sound and throws sparks
   const mk=(z,f,top)=>{const v=document.createElement('canvas');v.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:'+z+';pointer-events:none;display:none'+(f?';filter:'+f:'');(top?document.body:(document.getElementById('blade')||document.body)).appendChild(v);return v};
-  const cv=mk(2,'blur(9px)'),cs=mk(5,'',1),c=cv.getContext('2d'),sc=cs.getContext('2d'),tcv=document.createElement('canvas'),tc=tcv.getContext('2d');
+  const cv=mk(2,''),cs=mk(5,'',1),c=cv.getContext('2d'),sc=cs.getContext('2d'),tcv=document.createElement('canvas'),tc=tcv.getContext('2d');
   let W=0,H=0,on=false,t0=0,A=null,Bi=null,dI=0,lvl=0,gA=0,raf=0,last=0,wb=null,side=1,Ys=0,col='255,42,110',colT=0,pulse=0,pL=0,lastOn=0,rips=[],sp=[],acc=0,tPrev=[0,0];
   const px=document.createElement('canvas').getContext('2d',{willReadFrequently:true});px.canvas.width=px.canvas.height=1;
   function rgb(){const v=getComputedStyle(document.documentElement).getPropertyValue('--c').trim()||'#ff2a6e';px.clearRect(0,0,1,1);px.fillStyle='#ff2a6e';px.fillStyle=v;px.fillRect(0,0,1,1);const d=px.getImageData(0,0,1,1).data;return d[0]+','+d[1]+','+d[2]}
@@ -2735,10 +2736,17 @@ requestAnimationFrame(frame);
     const rr=(g,ins)=>{g.moveTo(ins+Re,ins);g.lineTo(W-ins-Re,ins);g.arcTo(W-ins,ins,W-ins,ins+Re,Math.max(0,Re-ins));g.lineTo(W-ins,H);g.lineTo(ins,H);g.lineTo(ins,ins+Re);g.arcTo(ins,ins,ins+Re,ins,Math.max(0,Re-ins));g.closePath()};
     x.save();x.beginPath();rr(x,0);x.clip();
     for(const L of [[110,44,.75],[36,16,1]]){x.save();x.shadowColor='rgba(255,255,255,'+L[2]+')';x.shadowBlur=L[0];x.fillStyle='rgba(255,255,255,'+L[2]+')';x.beginPath();x.rect(-300,-300,W+600,H+600);rr(x,L[1]);x.fill('evenodd');x.restore()}
-    x.restore();return o}
+    x.restore();
+    const h=document.createElement('canvas');h.width=tcv.width;h.height=tcv.height;const hx=h.getContext('2d');hx.drawImage(o,0,0,h.width,h.height);   // shrunk once, not twice a frame
+    {const b=document.createElement('canvas');b.width=h.width;b.height=h.height;const bx=b.getContext('2d');bx.filter='blur(4.5px)';bx.drawImage(h,0,0);return b}   // the old screen blur, done once (half size, so half the radius)
+    return h}
   window.__lkStart=function(lk,bl2,d){on=true;Ys=0;pal=palOf(CRYSTALS[sel]);
   t0=ctx.currentTime;A=env(lk);Bi=env(bl2);dI=d||0;if(!wb)wb=build();col=rgb();rips=[];sp=[];last=0;pL=0;pulse=0;cv.style.display=cs.style.display='block';if(!raf)raf=requestAnimationFrame(tick)};
   window.__lkStop=function(){on=false};
+  let efK='',efG=null;
+  function edgeFade(){const E=27;if(efK!==W+'x'+H){efK=W+'x'+H;const mkG=(x0,y0,x1,y1)=>{const g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(1/3,'rgba(0,0,0,.84)');g.addColorStop(2/3,'rgba(0,0,0,.977)');g.addColorStop(1,'rgba(0,0,0,1)');return g};
+      efG=[[0,0,E,H,mkG(0,0,E,0)],[W-E,0,E,H,mkG(W,0,W-E,0)],[0,0,W,E,mkG(0,0,0,E)],[0,H-E,W,E,mkG(0,H,0,H-E)]]}   // how a 9 px blur fades at the screen edge
+    c.save();c.globalAlpha=1;c.globalCompositeOperation='destination-in';for(const q of efG){c.save();c.beginPath();c.rect(q[0],q[1],q[2],q[3]);c.clip();c.fillStyle=q[4];c.fillRect(q[0],q[1],q[2],q[3]);c.restore()}c.restore()}
   function sq(g,x,y,a,b){const n=3.2,N=56;g.beginPath();for(let i=0;i<=N;i++){const t=i/N*6.2832,ct=Math.cos(t),st=Math.sin(t);g[i?'lineTo':'moveTo'](x+Math.sign(ct)*Math.pow(Math.abs(ct),2/n)*a,y+Math.sign(st)*Math.pow(Math.abs(st),2/n)*b)}g.closePath()}   // a squircle, not an ellipse
   function hit(cx,cy,ddx,ddy){   // where a ray from the middle of the blade meets the edge of the screen
     const tx=ddx>0?(W-cx)/ddx:ddx<0?-cx/ddx:1e9,ty=ddy>0?(H-cy)/ddy:ddy<0?-cy/ddy:1e9,t=Math.min(tx,ty);return[cx+ddx*t,cy+ddy*t,tx<ty]}
@@ -2747,6 +2755,7 @@ requestAnimationFrame(frame);
     lvl+=(L-lvl)*Math.min(1,dt*14);gA+=((on?1:0)-gA)*Math.min(1,dt*(on?9:6));
     if(!on&&gA<.01&&!sp.length){cancelAnimationFrame(raf);raf=0;cv.style.display=cs.style.display='none';c.clearRect(0,0,W,H);sc.setTransform(1,0,0,1,0,0);sc.clearRect(0,0,cs.width,cs.height);return}
     if(ts-colT>250){colT=ts;col=rgb()}
+    if(!wb)wb=build();   // a resize during the lock dropped it and crashed the frame
     // contact point: stays on one side edge and only slides up and down as the phone is rolled sideways like a steering wheel
     const tl=window.__tilt||[0,0],tgt=Math.max(-H*.3,Math.min(H*.3,tl[0]*H*.3));Ys+=(tgt-Ys)*Math.min(1,dt*2.4);
     const Yl=H*.46+Ys,Yr=H*.46-Ys,vert=true;   // mirrored: when one side goes up the other goes down
@@ -2755,25 +2764,26 @@ requestAnimationFrame(frame);
     pL=L;pulse*=Math.exp(-dt*7);
     nz=nz*.7+Math.random()*.3;acc+=(on?(70+60*nz)*1.8*Math.min(1,gA*(.55+.45*lvl)):0)*dt;   // the same spark amount as the saber drag
     while(acc>=1){acc--;spark(0,Yl,1,0,vert,.8);spark(W,Yr,-1,0,vert,.8)}
-    c.clearRect(0,0,W,H);
+    c.clearRect(0,0,W,H);sc.setTransform(1,0,0,1,0,0);sc.clearRect(0,0,cs.width,cs.height);sc.setTransform(sd,0,0,sd,0,0);sc.globalCompositeOperation='lighter';sc.lineCap='round';
     if(gA>.01){const hv=gA*(.2+.3*Math.max(lvl,.3)+.25*pulse);
       // the rim heats toward white around the contact point
       for(const sd2 of [1,-1]){const X=sd2>0?W:0,side=sd2,Y=sd2>0?Yr:Yl;   // both edges lock together and move exactly the same
-      const r=(170+170*lvl+90*pulse);tc.globalCompositeOperation='source-over';tc.clearRect(0,0,tcv.width,tcv.height);tc.drawImage(wb,0,0,tcv.width,tcv.height);
+      const r=(170+170*lvl+90*pulse);tc.globalCompositeOperation='source-over';tc.clearRect(0,0,tcv.width,tcv.height);tc.drawImage(wb,0,0);
       tc.globalCompositeOperation='destination-in';tc.save();tc.translate(X/2,Y/2);tc.scale(.55,1.7);const g=tc.createRadialGradient(0,0,0,0,0,r/2);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.45,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');tc.fillStyle=g;tc.fillRect(-W,-H,W*2,H*2);tc.restore();
       c.globalAlpha=Math.min(1,hv*1.1);c.drawImage(tcv,0,0,W,H);c.globalAlpha=1;
       // the contact glow is the saber-drag glow: a flickering white-hot band along the rim with a white / orange core, on brown-noise flicker
       nz=nz*.7+Math.random()*.3;const nzE=Math.min(1,nz+.45*pulse),it=Math.min(1,gA*(.55+.45*lvl)),dp=H*.2*it,LN=H*.2*(.8+.5*lvl);
-      c.save();c.globalCompositeOperation='lighter';c.translate(X,Y);c.scale(-side,1);   // x runs inward from the edge
-      c.save();c.scale(1,LN/dp);const g1=c.createRadialGradient(0,0,0,0,0,dp);g1.addColorStop(0,'rgba(255,255,255,'+Math.min(1,(.45+.45*nzE)*it).toFixed(3)+')');g1.addColorStop(.35,'rgba('+pal[1]+','+((.2+.25*nzE)*it).toFixed(3)+')');g1.addColorStop(1,'rgba('+pal[1]+',0)');c.fillStyle=g1;c.fillRect(-dp,-dp*(dp?1:1)*2,dp*2,dp*4);c.restore();
-      const rr2=H*(.12+.16*it),g2=c.createRadialGradient(0,0,0,0,0,rr2);g2.addColorStop(0,'rgba(255,255,255,'+Math.min(1,(.55+.4*nzE)*it).toFixed(3)+')');g2.addColorStop(1,'rgba('+pal[2]+',0)');c.fillStyle=g2;c.fillRect(-rr2,-rr2,rr2*2,rr2*2);c.restore();
+      sc.save();sc.globalCompositeOperation='lighter';sc.translate(X,Y);sc.scale(-side,1);   // x runs inward from the edge
+      sc.save();sc.scale(1,LN/dp);const g1=sc.createRadialGradient(0,0,0,0,0,dp);g1.addColorStop(0,'rgba(255,255,255,'+Math.min(1,(.45+.45*nzE)*it).toFixed(3)+')');g1.addColorStop(.35,'rgba('+pal[1]+','+((.2+.25*nzE)*it).toFixed(3)+')');g1.addColorStop(1,'rgba('+pal[1]+',0)');sc.fillStyle=g1;sc.fillRect(-dp,-dp*(dp?1:1)*2,dp*2,dp*4);sc.restore();
+      const rr2=H*(.12+.16*it),g2=sc.createRadialGradient(0,0,0,0,0,rr2);g2.addColorStop(0,'rgba(255,255,255,'+Math.min(1,(.55+.4*nzE)*it).toFixed(3)+')');g2.addColorStop(1,'rgba('+pal[2]+',0)');sc.fillStyle=g2;sc.fillRect(-rr2,-rr2,rr2*2,rr2*2);sc.restore();
       }
       // the inner core flashes with the sound too
       const n=.55+.3*Math.sin(tS*2.7)+.15*Math.sin(tS*4.3+1),a=gA*(.45+.5*lvl)*(.55+.65*n);   // slow flicker of the white core
       if(a>.004){const cg=c.createRadialGradient(W/2,H*.46,0,W/2,H*.46,H*(.18+.36*lvl+.07*n));cg.addColorStop(0,'rgba(255,255,255,'+Math.min(1,a).toFixed(3)+')');cg.addColorStop(.6,'rgba(255,255,255,'+(a*.35).toFixed(3)+')');cg.addColorStop(1,'rgba(255,255,255,0)');c.save();c.translate(W/2,H*.46);c.scale(.62,1);c.translate(-W/2,-H*.46);c.fillStyle=cg;c.fillRect(-W,0,W*3,H);c.restore()}
+      edgeFade();
       c.globalAlpha=1}
-    // sparks: the same white / orange / red streaks the saber drag throws off
-    sc.setTransform(1,0,0,1,0,0);sc.clearRect(0,0,cs.width,cs.height);sc.setTransform(sd,0,0,sd,0,0);sc.globalCompositeOperation='lighter';sc.lineCap='round';
+    // sparks: the same white / orange / red streaks the saber drag throws off, on the same layer as the contact glow so they blend into it like the drag's
+
     for(let i=sp.length-1;i>=0;i--){const q=sp[i];q.life+=dt;q.px=q.x;q.py=q.y;q.vy+=1040*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;
       if(q.life>.5||q.y>H||q.x<-20||q.x>W+20){sp.splice(i,1);continue}
       const a=Math.max(0,1-q.life/.5);sc.strokeStyle='rgba('+q.c+','+a.toFixed(3)+')';sc.lineWidth=1+2*a;sc.beginPath();sc.moveTo(q.px,q.py);sc.lineTo(q.x,q.y);sc.stroke()}
@@ -2808,7 +2818,7 @@ requestAnimationFrame(frame);
     Exalted:{ig:{ms:1500,m:'fire',a:[255,130,10],b:[255,30,0]},sw:{m:'ripple',a:[255,60,0],b:[255,140,0]}},
     'Engine Grip':{ig:{ms:1500,m:'fire',a:[255,190,40],b:[255,110,0]},sw:{m:'ripple',a:[255,110,0],b:[255,30,0]}}
   };
-  const cv=document.createElement('canvas');cv.id='bfx';cv.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;z-index:3;pointer-events:none';document.body.appendChild(cv);
+  const cv=document.createElement('canvas');cv.id='bfx';cv.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;z-index:3;pointer-events:none;display:none';document.body.appendChild(cv);
   const c=cv.getContext('2d');let W=0,H=0,run=false,parts=[],last=0;
   const size=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight};size();addEventListener('resize',size);
   const col=(a,al)=>'rgba('+a[0]+','+a[1]+','+a[2]+','+Math.max(0,Math.min(1,al)).toFixed(3)+')';
@@ -2875,8 +2885,8 @@ requestAnimationFrame(frame);
     const now=performance.now(),dt=Math.min(.05,(t-last)/1000||.016);last=t;
     const ag=on&&window.__vxIg?now-window.__vxIg:-1,ar=!on&&window.__vxRt?now-window.__vxRt:-1;
     const sw=on&&V.p>.9?Math.min(1,swingSm):0,ig=sp.ig&&ag>=0&&ag<sp.ig.ms,rt=sp.rt&&ar>=0&&ar<sp.rt.ms,sv=sp.sw&&sw>.12,id=sp.idle&&on&&V.p>.9;
-    if(!ig&&!rt&&!sv&&!id&&!parts.length){if(run){c.clearRect(0,0,W,H);run=false}return}
-    run=true;c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H);
+    if(!ig&&!rt&&!sv&&!id&&!parts.length){if(run){c.clearRect(0,0,W,H);cv.style.display='none';run=false}return}
+    if(!run)cv.style.display='block';run=true;c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H);
     const q=ig?sp.ig:rt?sp.rt:null,u=q?(ig?ag:ar)/q.ms:0,s=1-u;
     if(q){
       const A=q.a,B=q.b||q.a;
@@ -2920,7 +2930,7 @@ requestAnimationFrame(frame);
 // Pre power-on charge-up, one look per font: Analog = spiralling sparks, Mercenary = sparks wiped in from the sides,
 // Crispity = unstable pink waves with glitch bars. Everything follows the length of the preon sound.
 (function(){
-  const cv=document.getElementById('preFx'),c2=cv.getContext('2d');
+  const cv=document.getElementById('preFx'),c2=cv.getContext('2d');cv.style.display='none';
   let gaugeA=0,engPul=0,engPh=0,ndl=0,ovH=.03,ovS=0,ovF=0,W=0,H=0,dpr=1,parts=[],rings=[],was=false,flare=0,tLast=0,acc=0,racc=0,run=false;
   function size(){dpr=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.max(2,Math.round(W*dpr));cv.height=Math.max(2,Math.round(H*dpr))}
   size();addEventListener('resize',size);
@@ -2951,8 +2961,8 @@ requestAnimationFrame(frame);
     const stabOn=window.__stab>performance.now()&&on;
     if(!preing&&was)flare=1;
     was=preing;
-    if(!preing&&!parts.length&&!rings.length&&flare<=0&&!stabOn&&gaugeA<.01){if(run){c2.setTransform(1,0,0,1,0,0);c2.clearRect(0,0,cv.width,cv.height);run=false}return}
-    run=true;
+    if(!preing&&!parts.length&&!rings.length&&flare<=0&&!stabOn&&gaugeA<.01){if(run){c2.setTransform(1,0,0,1,0,0);c2.clearRect(0,0,cv.width,cv.height);cv.style.display='none';run=false}return}
+    if(!run)cv.style.display='';run=true;
     const k=CRYSTALS[sel],st=(window.__engForce||k.n==='Engine Grip')?'eng':k.fx==='merc'?'wipe':k.fx==='crisp'?'glitch':k.n==='Apocalypse'?'heat':k.n==='Volatile'?'noise':k.fx==='analog'?'arc':k.n==='Coda'?'ovl':'spiral';
     const pc=st==='arc'?{main:[30,150,255],alt:[190,230,255],core:[0,110,255]}:st==='heat'?{main:[255,90,10],alt:[255,200,120],core:[255,40,0]}:st==='noise'?{main:[20,110,255],alt:[30,255,130],core:[20,200,200]}:st==='ovl'?{main:[30,144,255],alt:[135,206,255],core:[0,110,255]}:st==='eng'?{main:[255,150,20],alt:[255,235,170],core:[255,100,0]}:st==='wipe'?{main:[255,250,205],alt:[255,105,180],core:[255,210,31]}:st==='glitch'?{main:[255,20,147],alt:[255,70,40],core:[255,30,80]}:{main:rgb(k.c),alt:[255,255,255],core:rgb(k.c)};
     const C={x:W/2,y:H*.46},R0=Math.min(W*1.12,H*.58)*.3,pT=preing?preP:1,p=(preing&&window.__preEnv)?envLv():pT,dur=Math.max(.5,(window.__preMs||1500)/1000);
@@ -3112,7 +3122,7 @@ requestAnimationFrame(frame);
 <script id="dragFxScript">
 // Drag: the blade tip (top edge of the screen) scrapes the ground: a flickering white-hot tip that wipes in, with sparks thrown off it.
 (function(){
-  const cv=document.getElementById('dragFx'),c2=cv.getContext('2d');
+  const cv=document.getElementById('dragFx'),c2=cv.getContext('2d');cv.style.display='none';
   let W=0,H=0,dpr=1,parts=[],inten=0,nz=0,acc=0,tLast=0,run=false;
   function size(){dpr=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.max(2,Math.round(W*dpr));cv.height=Math.max(2,Math.round(H*dpr))}
   size();addEventListener('resize',size);
@@ -3123,8 +3133,8 @@ requestAnimationFrame(frame);
     const dt=Math.min(.05,(t-tLast)/1000||.016);tLast=t;
     const active=!!window.__drag&&on;
     inten=active?Math.min(1,inten+dt/.4):Math.max(0,inten-dt/.25);
-    if(!active&&inten<=0&&!parts.length){if(run){c2.setTransform(1,0,0,1,0,0);c2.clearRect(0,0,cv.width,cv.height);run=false}return}
-    run=true;
+    if(!active&&inten<=0&&!parts.length){if(run){c2.setTransform(1,0,0,1,0,0);c2.clearRect(0,0,cv.width,cv.height);cv.style.display='none';run=false}return}
+    if(!run)cv.style.display='';run=true;
     const k=CRYSTALS[sel],pal=k.fx==='crisp'?[[255,255,255],[255,170,70],[255,70,40]]:k.fx==='merc'?[[255,255,255],[255,250,205],[255,210,31]]:[[255,255,255],rgb(k.c),rgb(k.c)];
     nz=nz*.7+Math.random()*.3;   // brown-noise flicker
     c2.setTransform(dpr,0,0,dpr,0,0);c2.clearRect(0,0,W,H);c2.globalCompositeOperation='lighter';
