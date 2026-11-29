@@ -55,11 +55,11 @@ jobs:
               namespace 'crystals.aem'
               compileSdk 34
               defaultConfig {
-                  applicationId 'crystals.aem'
+                  applicationId 'crystals.aem.test'
                   minSdk 26
                   targetSdk 34
                   versionCode 306
-                  versionName '3.0.3'
+                  versionName '3.0.3-test'
               }
               signingConfigs {
                   debug {
@@ -90,7 +90,7 @@ jobs:
                   android:allowBackup="false"
                   android:icon="@mipmap/ic_launcher"
                   android:roundIcon="@mipmap/ic_launcher"
-                  android:label="Crystals"
+                  android:label="Crystals Test"
                   android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
                   <activity
                       android:name=".MainActivity"
@@ -917,5 +917,5 @@ jobs:
           if gh release view "v$V" >/dev/null 2>&1; then
             gh release upload "v$V" "Crystals-$V.apk" --clobber
           else
-            gh release create "v$V" "Crystals-$V.apk" --title "Crystals $V" --notes "Crystals $V"
+            gh release create "v$V" "Crystals-$V.apk" --title "Crystals $V" --notes "Test build (separate app, installs next to Crystals)" --prerelease
           fi
