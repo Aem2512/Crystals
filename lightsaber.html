@@ -2764,7 +2764,7 @@ requestAnimationFrame(frame);
     pL=L;pulse*=Math.exp(-dt*7);
     nz=nz*.7+Math.random()*.3;acc+=(on?(70+60*nz)*1.8*Math.min(1,gA*(.55+.45*lvl)):0)*dt;   // the same spark amount as the saber drag
     while(acc>=1){acc--;spark(0,Yl,1,0,vert,.8);spark(W,Yr,-1,0,vert,.8)}
-    c.clearRect(0,0,W,H);
+    c.clearRect(0,0,W,H);sc.setTransform(1,0,0,1,0,0);sc.clearRect(0,0,cs.width,cs.height);sc.setTransform(sd,0,0,sd,0,0);sc.globalCompositeOperation='lighter';sc.lineCap='round';
     if(gA>.01){const hv=gA*(.2+.3*Math.max(lvl,.3)+.25*pulse);
       // the rim heats toward white around the contact point
       for(const sd2 of [1,-1]){const X=sd2>0?W:0,side=sd2,Y=sd2>0?Yr:Yl;   // both edges lock together and move exactly the same
@@ -2773,17 +2773,17 @@ requestAnimationFrame(frame);
       c.globalAlpha=Math.min(1,hv*1.1);c.drawImage(tcv,0,0,W,H);c.globalAlpha=1;
       // the contact glow is the saber-drag glow: a flickering white-hot band along the rim with a white / orange core, on brown-noise flicker
       nz=nz*.7+Math.random()*.3;const nzE=Math.min(1,nz+.45*pulse),it=Math.min(1,gA*(.55+.45*lvl)),dp=H*.2*it,LN=H*.2*(.8+.5*lvl);
-      c.save();c.globalCompositeOperation='lighter';c.translate(X,Y);c.scale(-side,1);   // x runs inward from the edge
-      c.save();c.scale(1,LN/dp);const g1=c.createRadialGradient(0,0,0,0,0,dp);g1.addColorStop(0,'rgba(255,255,255,'+Math.min(1,(.45+.45*nzE)*it).toFixed(3)+')');g1.addColorStop(.35,'rgba('+pal[1]+','+((.2+.25*nzE)*it).toFixed(3)+')');g1.addColorStop(1,'rgba('+pal[1]+',0)');c.fillStyle=g1;c.fillRect(-dp,-dp*(dp?1:1)*2,dp*2,dp*4);c.restore();
-      const rr2=H*(.12+.16*it),g2=c.createRadialGradient(0,0,0,0,0,rr2);g2.addColorStop(0,'rgba(255,255,255,'+Math.min(1,(.55+.4*nzE)*it).toFixed(3)+')');g2.addColorStop(1,'rgba('+pal[2]+',0)');c.fillStyle=g2;c.fillRect(-rr2,-rr2,rr2*2,rr2*2);c.restore();
+      sc.save();sc.globalCompositeOperation='lighter';sc.translate(X,Y);sc.scale(-side,1);   // x runs inward from the edge
+      sc.save();sc.scale(1,LN/dp);const g1=sc.createRadialGradient(0,0,0,0,0,dp);g1.addColorStop(0,'rgba(255,255,255,'+Math.min(1,(.45+.45*nzE)*it).toFixed(3)+')');g1.addColorStop(.35,'rgba('+pal[1]+','+((.2+.25*nzE)*it).toFixed(3)+')');g1.addColorStop(1,'rgba('+pal[1]+',0)');sc.fillStyle=g1;sc.fillRect(-dp,-dp*(dp?1:1)*2,dp*2,dp*4);sc.restore();
+      const rr2=H*(.12+.16*it),g2=sc.createRadialGradient(0,0,0,0,0,rr2);g2.addColorStop(0,'rgba(255,255,255,'+Math.min(1,(.55+.4*nzE)*it).toFixed(3)+')');g2.addColorStop(1,'rgba('+pal[2]+',0)');sc.fillStyle=g2;sc.fillRect(-rr2,-rr2,rr2*2,rr2*2);sc.restore();
       }
       // the inner core flashes with the sound too
       const n=.55+.3*Math.sin(tS*2.7)+.15*Math.sin(tS*4.3+1),a=gA*(.45+.5*lvl)*(.55+.65*n);   // slow flicker of the white core
       if(a>.004){const cg=c.createRadialGradient(W/2,H*.46,0,W/2,H*.46,H*(.18+.36*lvl+.07*n));cg.addColorStop(0,'rgba(255,255,255,'+Math.min(1,a).toFixed(3)+')');cg.addColorStop(.6,'rgba(255,255,255,'+(a*.35).toFixed(3)+')');cg.addColorStop(1,'rgba(255,255,255,0)');c.save();c.translate(W/2,H*.46);c.scale(.62,1);c.translate(-W/2,-H*.46);c.fillStyle=cg;c.fillRect(-W,0,W*3,H);c.restore()}
       edgeFade();
       c.globalAlpha=1}
-    // sparks: the same white / orange / red streaks the saber drag throws off
-    sc.setTransform(1,0,0,1,0,0);sc.clearRect(0,0,cs.width,cs.height);sc.setTransform(sd,0,0,sd,0,0);sc.globalCompositeOperation='lighter';sc.lineCap='round';
+    // sparks: the same white / orange / red streaks the saber drag throws off, on the same layer as the contact glow so they blend into it like the drag's
+
     for(let i=sp.length-1;i>=0;i--){const q=sp[i];q.life+=dt;q.px=q.x;q.py=q.y;q.vy+=1040*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;
       if(q.life>.5||q.y>H||q.x<-20||q.x>W+20){sp.splice(i,1);continue}
       const a=Math.max(0,1-q.life/.5);sc.strokeStyle='rgba('+q.c+','+a.toFixed(3)+')';sc.lineWidth=1+2*a;sc.beginPath();sc.moveTo(q.px,q.py);sc.lineTo(q.x,q.y);sc.stroke()}
